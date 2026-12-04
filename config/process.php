@@ -28,7 +28,7 @@ return [
             'options' => [
                 'enable_file_monitor' =>
                     is_unix() && !is_phar()
-                    && env('PROCESS_FILE_MONITOR', true)
+                    && triangle_env('PROCESS_FILE_MONITOR', true)
                     && !localzet\Server::$daemonize,
                 'enable_memory_monitor' => is_unix() && !is_phar(),
             ]

@@ -4,7 +4,7 @@ namespace app\middleware;
 
 use Throwable;
 use Triangle\Middleware\MiddlewareInterface;
-use Triangle\Ws\Request;
+use Triangle\Request;
 
 class Test implements MiddlewareInterface
 {

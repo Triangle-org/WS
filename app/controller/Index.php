@@ -2,7 +2,7 @@
 
 namespace app\controller;
 
-use Triangle\Ws\Response;
+use Triangle\Response;
 use Throwable;
 
 class Index
