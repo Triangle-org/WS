@@ -110,13 +110,18 @@ try {
     if (is_resource($process)) {
         $status = proc_get_status($process);
         $processGroup = (int)@posix_getpgid((int)$status['pid']);
-        if ($status['running']) {
-            proc_terminate($process, SIGTERM);
-        }
         if ($processGroup > 1) {
             @posix_kill(-$processGroup, SIGTERM);
-            usleep(250_000);
-            @posix_kill(-$processGroup, SIGKILL);
+            $deadline = microtime(true) + 2.0;
+            while (@posix_kill(-$processGroup, 0) && microtime(true) < $deadline) {
+                usleep(50_000);
+            }
+            if (@posix_kill(-$processGroup, 0)) {
+                @posix_kill(-$processGroup, SIGKILL);
+                usleep(100_000);
+            }
+        } elseif ($status['running']) {
+            proc_terminate($process, SIGTERM);
         }
         proc_close($process);
     }
@@ -161,11 +166,26 @@ function writeMaskedTextFrame($socket, string $payload): void
 
 function removeTree(string $directory): void
 {
-    if (!is_dir($directory)) {
+    if (is_link($directory) || !is_dir($directory)) {
         return;
     }
-    foreach (new FilesystemIterator($directory) as $entry) {
-        $entry->isDir() ? removeTree($entry->getPathname()) : unlink($entry->getPathname());
+
+    for ($attempt = 0; $attempt < 5; $attempt++) {
+        foreach (new FilesystemIterator($directory) as $entry) {
+            $path = $entry->getPathname();
+            if ($entry->isLink() || !$entry->isDir()) {
+                @unlink($path);
+            } else {
+                removeTree($path);
+            }
+        }
+
+        if (@rmdir($directory)) {
+            return;
+        }
+
+        usleep(50_000);
     }
-    rmdir($directory);
+
+    throw new RuntimeException("Could not remove smoke-test runtime directory: $directory");
 }
